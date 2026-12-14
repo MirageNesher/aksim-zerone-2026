@@ -1,0 +1,146 @@
+:root {
+    --color-bg: #FAF7F2;
+    --color-surface: #FFFFFF;
+    --color-surface-secondary: #F2ECE4;
+    --color-primary: #8C472B;
+    --color-primary-hover: #A35638;
+    --color-primary-active: #733820;
+    --color-secondary: #EFE2D3;
+    --color-secondary-hover: #E5D4C0;
+    --color-text: #231F1E;
+    --color-text-muted: #6E655F;
+    --color-border: #E6DFD5;
+    --color-success: #1F7A4C;
+    --color-success-bg: #E8F5EE;
+    --color-warning: #B76E1E;
+    --color-warning-bg: #FEF3C7;
+    --color-error: #B91C1C;
+    --color-error-bg: #FEE2E2;
+    --radius-card: 16px;
+    --radius-control: 12px;
+}
+
+body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, .font-display {
+    font-family: 'Manrope', 'Inter', sans-serif;
+    letter-spacing: -0.015em;
+}
+
+.card-figma {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.surface-beige {
+    background-color: var(--color-surface-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    border-radius: var(--radius-control);
+    min-height: 44px;
+    padding: 0 20px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--color-primary-hover);
+}
+
+.btn-primary:active {
+    background-color: var(--color-primary-active);
+    box-shadow: 0 0 0 3px rgba(140, 71, 43, 0.25);
+}
+
+.btn-primary:disabled {
+    background-color: #E6E1DC;
+    color: #9C928B;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-secondary);
+    color: var(--color-text);
+    border-radius: var(--radius-control);
+    min-height: 44px;
+    padding: 0 20px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background-color 0.15s ease;
+}
+
+.btn-secondary:hover {
+    background-color: var(--color-secondary-hover);
+}
+
+.btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    min-height: 44px;
+    padding: 0 18px;
+    font-weight: 500;
+    font-size: 14px;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-outline:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background-color: #FAF7F2;
+}
+
+.input-figma {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    min-height: 44px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-figma:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(140, 71, 43, 0.15);
+    outline: none;
+}
+
+.badge-discount {
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 9999px;
+    padding: 4px 10px;
+}
+
+.badge-stock {
+    color: var(--color-success);
+    font-weight: 600;
+}
+
+.badge-low-stock {
+    color: var(--color-warning);
+    font-weight: 600;
+}
