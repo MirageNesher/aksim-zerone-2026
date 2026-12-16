@@ -12,6 +12,18 @@
         $rStockSubscribe = isset($product->id) && \Illuminate\Support\Facades\Route::has('stock.subscribe') ? route('stock.subscribe', $product->id) : '/product/1/subscribe';
         $rDeliveryCalc = \Illuminate\Support\Facades\Route::has('delivery.calculate') ? route('delivery.calculate') : '/delivery/calculate';
 
+        $inFavorite = (bool) ($isFavorite ?? false);
+        $cartVariantQty = [];
+        try {
+            $activeCart = app(\App\Services\Cart\CartService::class)->getOrCreateCart();
+            foreach ($activeCart->items as $cItem) {
+                $vKey = (int) ($cItem->product_variant_id ?? 0);
+                $cartVariantQty[$vKey] = ($cartVariantQty[$vKey] ?? 0) + (int) $cItem->quantity;
+            }
+        } catch (\Throwable $e) {
+            $cartVariantQty = [];
+        }
+
         $item = $product ?? (object)[
             'id' => 1,
             'name' => 'Угловой диван «Сканди» велюр',
@@ -304,10 +316,12 @@
                             <form action="{{ $rFavToggle }}/{{ $product->id ?? $item->id ?? 0 }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="product_id" value="{{ $item->id }}">
-                                <button type="submit" aria-label="В избранное" class="w-10 h-10 rounded-xl border border-stone-200 hover:border-red-300 text-stone-600 hover:text-red-500 flex items-center justify-center transition">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <button type="submit" aria-label="{{ $inFavorite ? 'В избранном' : 'В избранное' }}"
+                                        class="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border transition text-xs font-semibold {{ $inFavorite ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'border-stone-200 hover:border-red-300 text-stone-600 hover:text-red-500' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="{{ $inFavorite ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                                     </svg>
+                                    <span>{{ $inFavorite ? 'В избранном' : 'В избранное' }}</span>
                                 </button>
                             </form>
                         </div>
@@ -403,8 +417,11 @@
                                     <button type="button" @click="if(qty < currentVariant.stock) qty++" class="w-11 h-full flex items-center justify-center text-lg font-bold text-stone-600 hover:text-stone-900">+</button>
                                 </div>
 
-                                <button type="submit" class="flex-1 h-12 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm sm:text-base transition shadow-xs">
-                                    Добавить в корзину
+                                <button type="submit"
+                                        x-data="{ cartMap: @js($cartVariantQty) }"
+                                        :class="(cartMap[currentVariant.id] || 0) > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-brand-500 hover:bg-brand-600'"
+                                        class="flex-1 h-12 rounded-xl text-white font-semibold text-sm sm:text-base transition shadow-xs">
+                                    <span x-text="(cartMap[currentVariant.id] || 0) > 0 ? 'В корзине (' + cartMap[currentVariant.id] + ' шт.) · Добавить ещё' : 'Добавить в корзину'">Добавить в корзину</span>
                                 </button>
                             </div>
                         </form>
