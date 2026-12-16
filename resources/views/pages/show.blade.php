@@ -45,10 +45,10 @@
             </div>
 
             <div class="pt-6 border-t border-stone-100 flex flex-wrap gap-3 text-xs sm:text-sm">
-                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'about') : '/page/about' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">О компании</a>
-                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'delivery') : '/page/delivery' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Доставка и оплата</a>
-                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'warranty') : '/page/warranty' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Гарантия и возврат</a>
-                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'contacts') : '/page/contacts' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Контакты</a>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'about') : '/pages/about' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">О компании</a>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'delivery-and-payment') : '/pages/delivery-and-payment' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Доставка и оплата</a>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'warranty-and-returns') : '/pages/warranty-and-returns' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Гарантия и возврат</a>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'contacts') : '/pages/contacts' }}" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-50 text-stone-700 hover:text-brand-700 transition">Контакты</a>
             </div>
         </div>
     </div>

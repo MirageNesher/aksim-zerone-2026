@@ -132,6 +132,8 @@ class OrderResource extends Resource
             return in_array($targetStatus, [
                 Order::STATUS_AWAITING_PAYMENT,
                 Order::STATUS_CONFIRMED,
+                Order::STATUS_ASSEMBLING,
+                Order::STATUS_SHIPPED,
                 Order::STATUS_DELIVERED,
                 Order::STATUS_COMPLETED,
                 Order::STATUS_CANCELLED,

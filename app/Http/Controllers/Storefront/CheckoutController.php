@@ -199,40 +199,55 @@ class CheckoutController extends Controller
         $order = $payment->order;
 
         if (! $order) {
-            return redirect()->route('home')->withErrors(['payment' => 'Заказ не найден.']);
+            return redirect()->route('home')->withErrors(['payment' => '????? ?? ??????.']);
         }
 
-        if ($payment->status === Payment::STATUS_REQUIRES_3DS || $request->filled('code')) {
+        if ($payment->status === Payment::STATUS_REQUIRES_3DS) {
             $res = $gateway->verify3ds($payment, (string) $request->input('code', ''));
             if ($res['success'] ?? false) {
                 return redirect()->route('checkout.success', $order)
-                    ->with('status', 'Оплата успешно подтверждена!');
+                    ->with('status', '?????? ??????? ????????????!');
             }
 
             return redirect()->route('fakepay.show', $payment->fresh())
-                ->withErrors(['payment' => $res['message'] ?? 'Неверный 3DS-код.']);
+                ->withErrors(['payment' => $res['message'] ?? '???????? 3DS-???.']);
         }
 
         $res = $gateway->createPayment($order, [
             'card_number' => (string) $request->input('card_number', ''),
-            'expiry' => $request->input('expiry'),
-            'cvv' => $request->input('cvv'),
+            'expiry' => $request->input('expiry') ?? $request->input('card_expiry'),
+            'cvv' => $request->input('cvv') ?? $request->input('card_cvv'),
         ]);
 
         /** @var ?Payment $newPayment */
         $newPayment = $res['payment'] ?? null;
 
+        if ($newPayment && $payment->transaction_id === null && $newPayment->id !== $payment->id) {
+            $payment->delete();
+        }
+
         if (($res['success'] ?? false) && $newPayment) {
+            if ($newPayment->status === Payment::STATUS_REQUIRES_3DS && $request->filled('code')) {
+                $verifyRes = $gateway->verify3ds($newPayment, (string) $request->input('code', ''));
+                if ($verifyRes['success'] ?? false) {
+                    return redirect()->route('checkout.success', $order)
+                        ->with('status', '?????? ??????? ????????????!');
+                }
+
+                return redirect()->route('fakepay.show', $newPayment->fresh())
+                    ->withErrors(['payment' => $verifyRes['message'] ?? '???????? 3DS-???.']);
+            }
+
             if ($newPayment->status === Payment::STATUS_PAID) {
                 return redirect()->route('checkout.success', $order)
-                    ->with('status', 'Оплата прошла успешно!');
+                    ->with('status', '?????? ?????? ???????!');
             }
 
             return redirect()->route('fakepay.show', $newPayment)
-                ->with('status', $res['message'] ?? 'Введите код подтверждения 3DS.');
+                ->with('status', $res['message'] ?? '??????? ??? ????????????? 3DS.');
         }
 
         return redirect()->route('fakepay.show', $newPayment ?? $payment)
-            ->withErrors(['payment' => $res['message'] ?? 'Ошибка оплаты.']);
+            ->withErrors(['payment' => $res['message'] ?? '?????? ??????.']);
     }
 }

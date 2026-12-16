@@ -34,4 +34,18 @@ class ProductImage extends Model
     {
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
+
+    public function getUrlAttribute(): string
+    {
+        $path = (string) ($this->path ?? '');
+        if ($path === '') {
+            return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80';
+        }
+        return str_starts_with($path, 'http') ? $path : asset('storage/' . ltrim($path, '/'));
+    }
+
+    public function __toString(): string
+    {
+        return $this->url;
+    }
 }

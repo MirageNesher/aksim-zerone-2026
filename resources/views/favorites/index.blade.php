@@ -5,7 +5,7 @@
 @section('content')
     @php
         $rCatalog = \Illuminate\Support\Facades\Route::has('catalog.index') ? route('catalog.index') : '/catalog';
-        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? route('favorites.toggle') : '/favorites/toggle';
+        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? url('/favorites') : '/favorites/toggle';
 
         $items = isset($favorites) ? $favorites : (isset($products) ? $products : collect([
             (object)[
@@ -43,7 +43,7 @@
                                 </span>
                             @endif
 
-                            <form action="{{ $rFavToggle }}" method="POST" class="absolute top-3 right-3">
+                            <form action="{{ $rFavToggle }}/{{ $product->id ?? $item->id ?? 0 }}" method="POST" class="absolute top-3 right-3">
                                 @csrf
                                 <input type="hidden" name="product_id" value="{{ $product->id }}">
                                 <button type="submit" aria-label="Удалить из избранного" class="w-10 h-10 rounded-full bg-white/95 hover:bg-red-50 text-red-500 shadow-xs flex items-center justify-center transition">

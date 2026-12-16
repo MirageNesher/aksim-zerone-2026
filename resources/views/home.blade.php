@@ -16,8 +16,8 @@
         ];
 
         $demoRooms = [
-            ['name' => 'Гостиная', 'slug' => 'living-room', 'desc' => 'Уютные диваны, журнальные столики и стеллажи', 'img' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=800&q=80'],
-            ['name' => 'Спальня', 'slug' => 'bedroom', 'desc' => 'Кровати с мягким изголовьем, комоды и тумбы', 'img' => 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=800&q=80'],
+            ['name' => 'Гостиная', 'slug' => 'gostinaya', 'desc' => 'Уютные диваны, журнальные столики и стеллажи', 'img' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=800&q=80'],
+            ['name' => 'Спальня', 'slug' => 'spalnya', 'desc' => 'Кровати с мягким изголовьем, комоды и тумбы', 'img' => 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=800&q=80'],
             ['name' => 'Кухня и столовая', 'slug' => 'kitchen', 'desc' => 'Обеденные группы из массива дерева и велюра', 'img' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?w=800&q=80'],
             ['name' => 'Домашний офис', 'slug' => 'workspace', 'desc' => 'Эргономичные столы и кресла для продуктивной работы', 'img' => 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&q=80'],
         ];
@@ -160,7 +160,7 @@
                 @php
                     $pUrl = \Illuminate\Support\Facades\Route::has('product.show') ? route('product.show', $product->slug) : '/product/' . $product->slug;
                     $img1 = $product->main_image ?? 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80';
-                    $img2 = $product->hover_image ?? ($product->images[1]->url ?? $img1);
+                    $img2 = $product->hover_image ?? (($product->images[1] ?? null)->url ?? $img1);
                 @endphp
                 <div class="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden hover:shadow-lg transition flex flex-col">
                     <a href="{{ $pUrl }}" class="relative aspect-[4/3] overflow-hidden bg-stone-100 block">
@@ -245,7 +245,7 @@
                 @php
                     $pUrl = \Illuminate\Support\Facades\Route::has('product.show') ? route('product.show', $product->slug) : '/product/' . $product->slug;
                     $img1 = $product->main_image ?? 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600&q=80';
-                    $img2 = $product->hover_image ?? ($product->images[1]->url ?? $img1);
+                    $img2 = $product->hover_image ?? (($product->images[1] ?? null)->url ?? $img1);
                 @endphp
                 <div class="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden hover:shadow-lg transition flex flex-col">
                     <a href="{{ $pUrl }}" class="relative aspect-[4/3] overflow-hidden bg-stone-100 block">

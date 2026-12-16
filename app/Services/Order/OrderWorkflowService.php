@@ -36,10 +36,13 @@ class OrderWorkflowService
         ],
         Order::STATUS_PAID => [
             Order::STATUS_CONFIRMED,
+            Order::STATUS_ASSEMBLING,
+            Order::STATUS_SHIPPED,
             Order::STATUS_CANCELLED,
         ],
         Order::STATUS_CONFIRMED => [
             Order::STATUS_ASSEMBLING,
+            Order::STATUS_SHIPPED,
             Order::STATUS_CANCELLED,
         ],
         Order::STATUS_ASSEMBLING => [

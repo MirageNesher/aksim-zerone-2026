@@ -55,7 +55,7 @@
 
                 <div>
                     <label for="otp_code" class="block text-xs font-medium text-stone-600 mb-1.5">Код подтверждения 3DS</label>
-                    <input id="otp_code" type="text" name="otp_code" required
+                    <input id="otp_code" type="text" name="code" required
                            value="{{ old('otp_code', '1234') }}"
                            placeholder="1234"
                            class="w-full h-11 px-3.5 rounded-xl border border-stone-300 text-sm font-mono outline-none focus:border-brand-500">

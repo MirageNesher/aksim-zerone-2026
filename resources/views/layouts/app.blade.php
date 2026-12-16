@@ -63,10 +63,10 @@
         $rProfile = \Illuminate\Support\Facades\Route::has('profile.index') ? route('profile.index') : '/profile';
         $rLogin = \Illuminate\Support\Facades\Route::has('login') ? route('login') : '/login';
         $rTrack = \Illuminate\Support\Facades\Route::has('orders.track') ? route('orders.track') : '/orders/track';
-        $rAbout = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'about') : '/page/about';
-        $rDelivery = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'delivery') : '/page/delivery';
-        $rWarranty = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'warranty') : '/page/warranty';
-        $rContacts = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'contacts') : '/page/contacts';
+        $rAbout = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'about') : '/pages/about';
+        $rDelivery = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'delivery-and-payment') : '/pages/delivery-and-payment';
+        $rWarranty = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'warranty-and-returns') : '/pages/warranty-and-returns';
+        $rContacts = \Illuminate\Support\Facades\Route::has('pages.show') ? route('pages.show', 'contacts') : '/pages/contacts';
         $cartBadgeCount = $cartCount ?? (is_array(session('cart')) ? count(session('cart')) : 0);
     @endphp
 
@@ -93,7 +93,7 @@
             <nav class="hidden xl:flex items-center gap-6 text-sm font-medium text-stone-900">
                 <a href="{{ $rHome }}" class="hover:text-brand-500 transition">Главная</a>
                 <a href="{{ $rCatalog }}" class="hover:text-brand-500 transition">Каталог</a>
-                <a href="{{ $rCatalog }}?room=living-room" class="hover:text-brand-500 transition">Комнаты</a>
+                <a href="{{ $rCatalog }}?room=gostinaya" class="hover:text-brand-500 transition">Комнаты</a>
                 <a href="{{ $rCatalog }}?discount=1" class="hover:text-brand-500 transition">Акции</a>
                 <a href="{{ $rAbout }}" class="hover:text-brand-500 transition">О компании</a>
             </nav>

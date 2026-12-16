@@ -8,7 +8,7 @@
         $rCheckout = \Illuminate\Support\Facades\Route::has('checkout.index') ? route('checkout.index') : '/checkout';
         $rPromo = \Illuminate\Support\Facades\Route::has('cart.promo') ? route('cart.promo') : '/cart/promo';
         $rCartAdd = \Illuminate\Support\Facades\Route::has('cart.add') ? route('cart.add') : '/cart/add';
-        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? route('favorites.toggle') : '/favorites/toggle';
+        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? url('/favorites') : '/favorites/toggle';
 
         $demoCartItems = collect([
             (object)[
@@ -55,10 +55,10 @@
             ],
         ]);
 
-        $items = isset($cartItems) ? $cartItems : $demoCartItems;
+        $items = collect($items ?? $cartItems ?? $demoCartItems);
 
         $calcSubtotal = $subtotal ?? $items->sum(fn($i) => ($i->unit_price ?? $i->variant->price ?? 0) * $i->quantity);
-        $calcServices = $servicesTotal ?? $items->sum(fn($i) => $i->services_total ?? 0);
+        $calcServices = $services_cost ?? $servicesTotal ?? $items->sum(fn($i) => $i->services_total ?? 0);
         $calcDiscount = $discountAmount ?? 0;
         $calcTotal = $total ?? max(0, $calcSubtotal + $calcServices - $calcDiscount);
     @endphp
@@ -80,7 +80,7 @@
                 <form action="{{ $rCartAdd }}" method="POST">
                     @csrf
                     <input type="hidden" name="variant_id" value="{{ $removed['variant_id'] ?? '' }}">
-                    <input type="hidden" name="qty" value="{{ $removed['qty'] ?? 1 }}">
+                    <input type="hidden" name="quantity" value="{{ $removed['qty'] ?? 1 }}">
                     <button type="submit" class="px-4 h-9 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold transition">
                         Вернуть
                     </button>
@@ -92,7 +92,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
                 <div class="lg:col-span-8 space-y-4">
-                    @foreach($items as $item)
+                    @foreach($items as $row) @php $isArr = is_array($row); $item = $isArr ? (object)['id' => $row['model']->id, 'quantity' => $row['quantity'], 'unit_price' => $row['unit_price'], 'services_total' => $row['services_total'], 'services' => collect($row['services'])->map(fn($s) => (object)$s), 'variant' => $row['variant'] ?? (object)['product' => $row['product'], 'sku' => $row['product']->sku ?? '', 'available_stock' => $row['available_stock'] ?? 99]] : $row; if ($isArr && empty($item->variant->product)) { $item->variant->product = $row['product']; } @endphp
                         @php
                             $product = $item->variant->product;
                             $pUrl = \Illuminate\Support\Facades\Route::has('product.show') ? route('product.show', $product->slug) : '/product/' . $product->slug;
@@ -154,7 +154,7 @@
                                         <form action="{{ $uUrl }}" method="POST">
                                             @csrf
                                             @method('PATCH')
-                                            <input type="hidden" name="qty" value="{{ max(1, $item->quantity - 1) }}">
+                                            <input type="hidden" name="quantity" value="{{ max(1, $item->quantity - 1) }}">
                                             <button type="submit" {{ $item->quantity <= 1 ? 'disabled' : '' }} class="w-10 h-10 flex items-center justify-center font-bold text-stone-600 hover:text-stone-900 disabled:opacity-40">−</button>
                                         </form>
 
@@ -163,13 +163,13 @@
                                         <form action="{{ $uUrl }}" method="POST">
                                             @csrf
                                             @method('PATCH')
-                                            <input type="hidden" name="qty" value="{{ min($maxStock, $item->quantity + 1) }}">
+                                            <input type="hidden" name="quantity" value="{{ min($maxStock, $item->quantity + 1) }}">
                                             <button type="submit" {{ $item->quantity >= $maxStock ? 'disabled' : '' }} class="w-10 h-10 flex items-center justify-center font-bold text-stone-600 hover:text-stone-900 disabled:opacity-40">+</button>
                                         </form>
                                     </div>
 
                                     <div class="flex items-center gap-3">
-                                        <form action="{{ $rFavToggle }}" method="POST">
+                                        <form action="{{ $rFavToggle }}/{{ $product->id ?? $item->id ?? 0 }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                                             <button type="submit" class="text-xs text-stone-500 hover:text-brand-600 font-medium transition min-h-[36px] px-2">

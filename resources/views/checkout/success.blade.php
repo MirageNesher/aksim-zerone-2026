@@ -36,7 +36,7 @@
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-bold text-stone-900">Спасибо за заказ!</h1>
                     <p class="text-sm text-stone-600 mt-1">
-                        Номер вашего заказа: <strong class="text-stone-900 font-mono">{{ $ord->number ?? 'MB-2026-000123' }}</strong>
+                        Номер вашего заказа: <strong class="text-stone-900 font-mono">{{ ($ord->order_number ?? $ord->number ?? '') ?? 'MB-2026-000123' }}</strong>
                         от {{ is_object($ord->created_at ?? null) ? $ord->created_at->format('d.m.Y') : '30.11.2026' }}.
                     </p>
                 </div>
@@ -94,7 +94,7 @@
             </div>
 
             <div class="flex flex-wrap gap-3 pt-2">
-                <a href="{{ $rTrack }}?number={{ urlencode($ord->number ?? '') }}" class="inline-flex items-center justify-center px-5 h-11 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition">
+                <a href="{{ $rTrack }}?order_number={{ urlencode($ord->order_number ?? ($ord->order_number ?? $ord->number ?? '') ?? '') }}" class="inline-flex items-center justify-center px-5 h-11 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition">
                     Отследить заказ
                 </a>
                 @auth

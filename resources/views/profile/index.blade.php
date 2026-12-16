@@ -85,6 +85,24 @@
         <div x-show="tab === 'orders'" class="space-y-4">
             @if($ordersList->count() > 0)
                 @foreach($ordersList as $order)
+@php
+    $stLabels = [
+        'pending' => 'Ожидает оплаты',
+        'awaiting_payment' => 'Ожидает оплаты',
+        'paid' => 'Оплачен',
+        'processing' => 'Комплектуется',
+        'assembling' => 'Комплектуется',
+        'shipped' => 'Передан в доставку',
+        'in_transit' => 'В пути',
+        'delivered' => 'Доставлен',
+        'completed' => 'Завершён',
+        'cancelled' => 'Отменён',
+    ];
+    $ordNum = $order->order_number ?? $order->number ?? ('MB-' . $order->id);
+    $trackNum = $order->latestShipment?->tracking_number ?? ($order->shipments?->first()?->tracking_number ?? null);
+    $trackHref = route('orders.track', ['order_number' => $ordNum, 'phone' => $order->customer_phone ?? '']);
+@endphp
+
                     @php
                         $rCancel = \Illuminate\Support\Facades\Route::has('orders.cancel') ? route('orders.cancel', $order->id) : '/profile/orders/' . $order->id . '/cancel';
                         $rPay = \Illuminate\Support\Facades\Route::has('orders.pay') ? route('orders.pay', $order->id) : '/profile/orders/' . $order->id . '/pay';
@@ -94,7 +112,7 @@
                     <div class="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-100 pb-4">
                             <div class="flex items-center flex-wrap gap-3">
-                                <span class="text-lg font-bold text-stone-900 font-mono">{{ $order->number }}</span>
+                                <span class="text-lg font-bold text-stone-900 font-mono">{{ ($order->order_number ?? $order->number ?? ("#" . $order->id)) }}</span>
                                 <span class="text-xs text-stone-400">
                                     от {{ is_object($order->created_at ?? null) ? $order->created_at->format('d.m.Y') : ($order->created_at ?? '30.11.2026') }}
                                 </span>
@@ -108,9 +126,9 @@
                             </div>
                         </div>
 
-                        @if(!empty($order->shipment->track_number))
+                        @if(!empty($order->latestShipment?->tracking_number))
                             <div class="text-xs text-stone-600 bg-stone-50 px-3.5 py-2 rounded-xl inline-block">
-                                Трек-номер доставки: <strong class="font-mono text-stone-900">{{ $order->shipment->track_number }}</strong>
+                                Трек-номер доставки: <strong class="font-mono text-stone-900">{{ $order->latestShipment?->tracking_number }}</strong>
                             </div>
                         @endif
 
@@ -142,7 +160,8 @@
                                         Отменить заказ
                                     </button>
                                 </form>
-                            @endif
+                            
+<a href="{{ $trackHref }}" class="inline-flex items-center justify-center rounded-xl bg-[#8B4513] px-4 py-2 text-xs font-medium text-white hover:bg-[#72380F] transition">Отследить заказ</a>@endif
 
                             <form action="{{ $rRepeat }}" method="POST">
                                 @csrf

@@ -34,7 +34,7 @@
 
         $items = isset($cartItems) ? $cartItems : $demoItems;
         $calcSubtotal = $subtotal ?? $items->sum(fn($i) => ($i->unit_price ?? $i->variant->price ?? 0) * $i->quantity);
-        $calcServices = $servicesTotal ?? $items->sum(fn($i) => $i->services_total ?? 0);
+        $calcServices = $services_cost ?? $servicesTotal ?? $items->sum(fn($i) => $i->services_total ?? 0);
         $calcDiscount = $discountAmount ?? 0;
         $calcDelivery = $deliveryPrice ?? 5000;
         $calcTotal = $total ?? max(0, $calcSubtotal + $calcServices + $calcDelivery - $calcDiscount);
@@ -94,7 +94,15 @@
             <a href="{{ $rCart }}" class="text-sm font-medium text-brand-600 hover:text-brand-700 transition">← Вернуться в корзину</a>
         </div>
 
-        <form action="{{ $rCheckoutStore }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        @if($errors->any())
+<div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    <p class="font-semibold mb-1">????????? ???? ?????:</p>
+    <ul class="list-disc pl-5 space-y-1">
+        @foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach
+    </ul>
+</div>
+@endif
+<form action="{{ $rCheckoutStore }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             @csrf
 
             <div class="lg:col-span-8 space-y-6">
@@ -141,7 +149,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition min-h-[52px]"
                                :class="deliveryType === 'courier' ? 'border-brand-500 bg-brand-50/50' : 'border-stone-200 hover:border-stone-300'">
-                            <input type="radio" name="delivery_type" value="courier" x-model="deliveryType" class="mt-1 text-brand-500 focus:ring-brand-500">
+                            <input type="radio" name="delivery_method" value="courier" x-model="deliveryType" class="mt-1 text-brand-500 focus:ring-brand-500">
                             <div>
                                 <div class="text-sm font-semibold text-stone-900">Доставка курьером</div>
                                 <div class="text-xs text-stone-500">По городу и регионам РК</div>
@@ -150,7 +158,7 @@
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition min-h-[52px]"
                                :class="deliveryType === 'pickup' ? 'border-brand-500 bg-brand-50/50' : 'border-stone-200 hover:border-stone-300'">
-                            <input type="radio" name="delivery_type" value="pickup" x-model="deliveryType" class="mt-1 text-brand-500 focus:ring-brand-500">
+                            <input type="radio" name="delivery_method" value="pickup" x-model="deliveryType" class="mt-1 text-brand-500 focus:ring-brand-500">
                             <div>
                                 <div class="text-sm font-semibold text-stone-900">Самовывоз со склада</div>
                                 <div class="text-xs text-stone-500">Бесплатно · г. Алматы, пр. Абая 109</div>
@@ -197,9 +205,9 @@
 
                         <div>
                             <label for="house" class="block text-xs font-medium text-stone-600 mb-1.5">Дом *</label>
-                            <input x-ref="houseInput" id="house" type="text" name="house"
+                            <input x-ref="houseInput" id="house" type="text" name="building"
                                    :required="deliveryType === 'courier'"
-                                   value="{{ old('house') }}"
+                                   value="{{ old('building', old('house')) }}"
                                    placeholder="109"
                                    class="w-full h-11 px-3.5 rounded-xl border border-stone-300 text-sm outline-none focus:border-brand-500">
                         </div>
@@ -215,8 +223,8 @@
 
                     <div class="pt-2">
                         <label for="comment" class="block text-xs font-medium text-stone-600 mb-1.5">Комментарий к заказу</label>
-                        <textarea id="comment" name="comment" rows="2" placeholder="Код домофона, удобное время звонка..."
-                                  class="w-full p-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-brand-500">{{ old('comment') }}</textarea>
+                        <textarea id="comment" name="delivery_comment" rows="2" placeholder="Код домофона, удобное время звонка..."
+                                  class="w-full p-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-brand-500">{{ old('delivery_comment', old('comment')) }}</textarea>
                     </div>
                 </section>
 
@@ -229,7 +237,7 @@
                     <div class="space-y-3">
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition min-h-[52px]"
                                :class="paymentMethod === 'card_online' ? 'border-brand-500 bg-brand-50/50' : 'border-stone-200 hover:border-stone-300'">
-                            <input type="radio" name="payment_method" value="card_online" x-model="paymentMethod" class="mt-1 text-brand-500 focus:ring-brand-500">
+                            <input type="radio" name="payment_method" value="online" x-model="paymentMethod" class="mt-1 text-brand-500 focus:ring-brand-500">
                             <div>
                                 <div class="text-sm font-semibold text-stone-900">Банковской картой онлайн (FakePay)</div>
                                 <div class="text-xs text-stone-500">Моментальное подтверждение оплаты после перехода на шлюз</div>
@@ -238,7 +246,7 @@
 
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition min-h-[52px]"
                                :class="paymentMethod === 'installment' ? 'border-brand-500 bg-brand-50/50' : 'border-stone-200 hover:border-stone-300'">
-                            <input type="radio" name="payment_method" value="installment" x-model="paymentMethod" class="mt-1 text-brand-500 focus:ring-brand-500">
+                            <input type="radio" name="payment_method" value="online" x-model="paymentMethod" class="mt-1 text-brand-500 focus:ring-brand-500">
                             <div>
                                 <div class="text-sm font-semibold text-stone-900">Рассрочка 0-0-12</div>
                                 <div class="text-xs text-stone-500">Без переплаты на 12 месяцев</div>

@@ -7,7 +7,7 @@
         $rHome = \Illuminate\Support\Facades\Route::has('home') ? route('home') : '/';
         $rCatalog = \Illuminate\Support\Facades\Route::has('catalog.index') ? route('catalog.index') : '/catalog';
         $rCartAdd = \Illuminate\Support\Facades\Route::has('cart.add') ? route('cart.add') : '/cart/add';
-        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? route('favorites.toggle') : '/favorites/toggle';
+        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? url('/favorites') : '/favorites/toggle';
         $rReviewsStore = isset($product->id) && \Illuminate\Support\Facades\Route::has('reviews.store') ? route('reviews.store', $product->id) : '/product/1/reviews';
         $rStockSubscribe = isset($product->id) && \Illuminate\Support\Facades\Route::has('stock.subscribe') ? route('stock.subscribe', $product->id) : '/product/1/subscribe';
         $rDeliveryCalc = \Illuminate\Support\Facades\Route::has('delivery.calculate') ? route('delivery.calculate') : '/delivery/calculate';
@@ -28,7 +28,7 @@
             'category' => (object)['name' => 'Угловые диваны', 'slug' => 'corner-sofas'],
         ];
 
-        $gallery = (isset($item->images) && count($item->images) >= 4)
+        $gallery = (isset($item->images) && count($item->images) > 0)
             ? collect($item->images)->pluck('url')->toArray()
             : [
                 $item->main_image ?? 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1000&q=85',
@@ -60,6 +60,8 @@
                 ],
             ]);
 
+        $firstInStockIdx = collect($rawVariants)->values()->search(fn($v) => (int)($v->available_stock ?? (($v->stock ?? 0) - ($v->reserved_stock ?? 0))) > 0);
+        $initialVariantIdx = $firstInStockIdx !== false ? $firstInStockIdx : 0;
         $variantsPayload = collect($rawVariants)->map(function ($v) {
             return [
                 'id' => $v->id,
@@ -145,8 +147,55 @@
             productId: {{ (int) ($item->id ?? 1) }}
         };
     </script>
-
-    <div x-data="{
+@php
+    $variantPhotos = [];
+    if (isset($item)) {
+        $imageColumns = \Illuminate\Support\Facades\Schema::hasTable('product_images')
+            ? \Illuminate\Support\Facades\Schema::getColumnListing('product_images')
+            : [];
+        $urlColumn = null;
+        foreach (['path', 'url', 'image', 'file_path'] as $column) {
+            if (in_array($column, $imageColumns, true)) { $urlColumn = $column; break; }
+        }
+        $variantImageRows = ($urlColumn && in_array('variant_id', $imageColumns, true))
+            ? \Illuminate\Support\Facades\DB::table('product_images')
+                ->where('product_id', $item->id)
+                ->whereNotNull('variant_id')
+                ->pluck($urlColumn, 'variant_id')
+                ->toArray()
+            : [];
+        foreach ($rawVariants ?? ($item->variants ?? []) as $rawVariant) {
+            $variantId = is_object($rawVariant) ? ($rawVariant->id ?? null) : ($rawVariant['id'] ?? null);
+            $variantImage = ($variantId && isset($variantImageRows[$variantId]))
+                ? $variantImageRows[$variantId]
+                : (is_object($rawVariant) ? ($rawVariant->image ?? null) : ($rawVariant['image'] ?? null));
+            if ($variantId !== null && $variantImage) {
+                $variantPhotos[(string)$variantId] = str_starts_with($variantImage, 'http') ? $variantImage : asset(ltrim($variantImage, '/'));
+            }
+        }
+    }
+@endphp
+<script>
+(function () {
+    const cfg = window.__productShowConfig;
+    const photoMap = @json($variantPhotos);
+    if (!cfg || !Array.isArray(cfg.variants)) return;
+    cfg.images = Array.isArray(cfg.images) ? Array.from(new Set(cfg.images)) : [];
+    cfg.variants.forEach(function (v, idx) {
+        let url = photoMap[String(v.id)] || v.image || null;
+        if (!url && cfg.images.length > 0) {
+            url = cfg.images[idx % cfg.images.length];
+        }
+        if (url) {
+            v.image = url;
+            if (!cfg.images.includes(url)) {
+                cfg.images.push(url);
+            }
+        }
+    });
+})();
+</script>
+<div x-data="{
             images: window.__productShowConfig.images,
             variants: window.__productShowConfig.variants,
             services: window.__productShowConfig.services,
@@ -175,6 +224,12 @@
             },
             selectVariant(idx) {
                 this.selectedVariantIndex = idx;
+            const variantPhoto = this.variants[idx]?.image;
+            if (variantPhoto) {
+                let imageIndex = this.images.indexOf(variantPhoto);
+                if (imageIndex === -1) { this.images.push(variantPhoto); imageIndex = this.images.length - 1; }
+                this.activeImage = imageIndex;
+            }
                 this.qty = 1;
             },
             async calcDelivery() {
@@ -246,7 +301,7 @@
                         <span>Артикул: <strong class="text-stone-800" x-text="currentVariant.sku"></strong></span>
                         <div class="flex items-center gap-3">
                             <span class="text-amber-500 font-bold">★ {{ number_format($item->rating_avg ?? 4.9, 1) }} <span class="text-stone-400 font-normal">({{ $item->reviews_count ?? count($reviewsList) }})</span></span>
-                            <form action="{{ $rFavToggle }}" method="POST">
+                            <form action="{{ $rFavToggle }}/{{ $product->id ?? $item->id ?? 0 }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="product_id" value="{{ $item->id }}">
                                 <button type="submit" aria-label="В избранное" class="w-10 h-10 rounded-xl border border-stone-200 hover:border-red-300 text-stone-600 hover:text-red-500 flex items-center justify-center transition">
@@ -331,7 +386,7 @@
                     <template x-if="currentVariant.stock > 0">
                         <form id="add-to-cart-form" action="{{ $rCartAdd }}" method="POST" class="space-y-4 pt-3 border-t border-stone-100">
                             @csrf
-                            <input type="hidden" name="variant_id" :value="currentVariant.id">
+                            <input type="hidden" name="product_id" value="{{ $item->id }}"><input type="hidden" name="product_variant_id" :value="currentVariant.id">
                             <template x-for="sId in selectedServices" :key="'input-s-' + sId">
                                 <input type="hidden" name="service_ids[]" :value="sId">
                             </template>
@@ -344,7 +399,7 @@
                             <div class="flex items-center gap-3">
                                 <div class="flex items-center border border-stone-300 rounded-xl h-12 bg-stone-50">
                                     <button type="button" @click="if(qty > 1) qty--" class="w-11 h-full flex items-center justify-center text-lg font-bold text-stone-600 hover:text-stone-900">−</button>
-                                    <input type="number" name="qty" x-model.number="qty" min="1" :max="currentVariant.stock" class="w-12 text-center bg-transparent text-sm font-semibold outline-none">
+                                    <input type="number" name="quantity" x-model.number="qty" min="1" :max="currentVariant.stock" class="w-12 text-center bg-transparent text-sm font-semibold outline-none">
                                     <button type="button" @click="if(qty < currentVariant.stock) qty++" class="w-11 h-full flex items-center justify-center text-lg font-bold text-stone-600 hover:text-stone-900">+</button>
                                 </div>
 
@@ -358,11 +413,11 @@
                     <template x-if="currentVariant.stock <= 0">
                         <form action="{{ $rStockSubscribe }}" method="POST" class="space-y-3 pt-3 border-t border-stone-100 bg-stone-50 p-4 rounded-xl">
                             @csrf
-                            <input type="hidden" name="variant_id" :value="currentVariant.id">
+                            <input type="hidden" name="product_id" value="{{ $item->id }}"><input type="hidden" name="product_variant_id" :value="currentVariant.id">
                             <div class="text-sm font-semibold text-stone-900">Сообщить о поступлении на склад</div>
                             <p class="text-xs text-stone-500">Оставьте телефон или e-mail — мы отправим уведомление, как только модель появится.</p>
                             <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="text" name="contact" required placeholder="+7 (777) 000-00-00 или email"
+                                <input type="text" name="email" required placeholder="+7 (777) 000-00-00 или email"
                                        class="flex-1 h-11 px-3.5 rounded-xl bg-white border border-stone-300 text-sm outline-none focus:border-brand-500">
                                 <button type="submit" class="h-11 px-5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition">
                                     Уведомить

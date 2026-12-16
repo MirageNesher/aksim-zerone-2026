@@ -166,4 +166,43 @@ class Product extends Model
     {
         return $this->belongsToMany(User::class, 'favorites')->withTimestamps();
     }
+    public function getBasePriceAttribute($value)
+    {
+        if (!empty($value) && (float) $value > 0) {
+            return $value;
+        }
+        return $this->price;
+    }
+
+
+    public function getPriceAttribute()
+    {
+        if (empty($this->attributes['base_price']) || (float) $this->attributes['base_price'] <= 0) {
+            if ($this->relationLoaded('variants') && $this->variants->isNotEmpty()) {
+                $minLoaded = $this->variants->where('price', '>', 0)->min('price');
+                if ($minLoaded) return $minLoaded;
+            }
+            if (!empty($this->attributes['id'])) {
+                $minDb = \Illuminate\Support\Facades\DB::table('product_variants')
+                    ->where('product_id', $this->attributes['id'])
+                    ->where('price', '>', 0)
+                    ->min('price');
+                if ($minDb) return $minDb;
+            }
+        }
+        if (!empty($this->attributes['base_price']) && (float)$this->attributes['base_price'] > 0) {
+            return $this->attributes['base_price'];
+        }
+        return $this->variants->min('price') ?? 0;
+    }
+
+    public function getInStockAttribute(): bool
+    {
+        if ($this->relationLoaded('variants') || $this->variants()->exists()) {
+            return $this->variants->sum(function ($v) {
+                return max(0, (int)($v->available_stock ?? ((int)($v->stock ?? 0) - (int)($v->reserved_stock ?? 0))));
+            }) > 0;
+        }
+        return (int)($this->stock ?? 0) > 0;
+    }
 }

@@ -6,7 +6,7 @@
     @php
         $rHome = \Illuminate\Support\Facades\Route::has('home') ? route('home') : '/';
         $rCatalog = \Illuminate\Support\Facades\Route::has('catalog.index') ? route('catalog.index') : '/catalog';
-        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? route('favorites.toggle') : '/favorites/toggle';
+        $rFavToggle = \Illuminate\Support\Facades\Route::has('favorites.toggle') ? url('/favorites') : '/favorites/toggle';
 
         $demoTree = [
             (object)[
@@ -18,7 +18,7 @@
                 ]
             ],
             (object)[
-                'id' => 2, 'name' => 'Спальня', 'slug' => 'bedroom',
+                'id' => 2, 'name' => 'Спальня', 'slug' => 'spalnya',
                 'children' => [
                     (object)['id' => 21, 'name' => 'Двуспальные кровати', 'slug' => 'double-beds'],
                     (object)['id' => 22, 'name' => 'Матрасы', 'slug' => 'mattresses'],
@@ -336,9 +336,8 @@
                             @php
                                 $pUrl = \Illuminate\Support\Facades\Route::has('product.show') ? route('product.show', $product->slug) : '/product/' . $product->slug;
                                 $img1 = $product->main_image ?? 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80';
-                                $img2 = $product->hover_image ?? ($product->images[1]->url ?? $img1);
-                                $isAvailable = $product->in_stock ?? true;
-                            @endphp
+                                $img2 = $product->hover_image ?? (($product->images[1] ?? null)->url ?? $img1);
+                                $isAvailable = (isset($product->variants) && $product->variants->count() > 0 ? $product->variants->sum(fn($v) => max(0, (int)($v->available_stock ?? (($v->stock ?? 0) - ($v->reserved_stock ?? 0))))) > 0 : (bool)($product->in_stock ?? false));@endphp
                             <div class="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden hover:shadow-lg transition flex flex-col">
                                 <div class="relative aspect-[4/3] overflow-hidden bg-stone-100">
                                     <a href="{{ $pUrl }}" class="block w-full h-full">
@@ -352,7 +351,7 @@
                                         </span>
                                     @endif
 
-                                    <form action="{{ $rFavToggle }}" method="POST" class="absolute top-3 right-3">
+                                    <form action="{{ $rFavToggle }}/{{ $product->id ?? $item->id ?? 0 }}" method="POST" class="absolute top-3 right-3">
                                         @csrf
                                         <input type="hidden" name="product_id" value="{{ $product->id }}">
                                         <button type="submit" aria-label="В избранное" class="w-10 h-10 rounded-full bg-white/90 hover:bg-white text-stone-600 hover:text-red-500 shadow-xs flex items-center justify-center transition">
@@ -387,7 +386,7 @@
 
                                     <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
                                         <div>
-                                            @if(!empty($product->old_price))
+                                            @if(!empty($product->old_price) && $product->old_price > $product->base_price)
                                                 <div class="text-xs text-stone-400 line-through">{{ number_format($product->old_price, 0, '.', ' ') }} ₸</div>
                                             @endif
                                             <div class="text-lg font-bold text-stone-900">{{ number_format($product->base_price, 0, '.', ' ') }} ₸</div>
