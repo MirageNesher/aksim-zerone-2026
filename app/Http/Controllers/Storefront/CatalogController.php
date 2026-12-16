@@ -47,10 +47,14 @@ class CatalogController extends Controller
         }
 
         if ($search = trim((string) $request->query('q', ''))) {
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%")
-                    ->orWhere('short_description', 'like', "%{$search}%");
+            $needle = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $query->where(function ($q) use ($needle): void {
+                $q->whereRaw('LOWER(name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(short_description, "")) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$needle])
+                    ->orWhereHas('variants', fn ($vq) => $vq->whereRaw('LOWER(sku) LIKE ?', [$needle]))
+                    ->orWhereHas('category', fn ($cq) => $cq->whereRaw('LOWER(name) LIKE ?', [$needle]));
             });
         }
 
@@ -186,29 +190,63 @@ class CatalogController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         if (mb_strlen($q) < 2) {
-            return response()->json(['items' => []]);
+            return response()->json(['items' => [], 'categories' => []]);
         }
+
+        $needle = '%' . mb_strtolower($q, 'UTF-8') . '%';
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->whereRaw('LOWER(name) LIKE ?', [$needle])
+            ->limit(3)
+            ->get()
+            ->map(fn (Category $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'url' => route('catalog.index', $c->slug),
+            ]);
 
         $items = Product::query()
             ->where('status', Product::STATUS_ACTIVE)
-            ->where(function ($query) use ($q): void {
-                $query->where('name', 'like', "%{$q}%")
-                    ->orWhere('sku', 'like', "%{$q}%");
+            ->where(function ($query) use ($needle): void {
+                $query->whereRaw('LOWER(name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(short_description, "")) LIKE ?', [$needle])
+                    ->orWhereHas('variants', fn ($vq) => $vq->whereRaw('LOWER(sku) LIKE ?', [$needle]))
+                    ->orWhereHas('category', fn ($cq) => $cq->whereRaw('LOWER(name) LIKE ?', [$needle]));
             })
             ->with('images')
-            ->limit(8)
+            ->limit(5)
             ->get()
-            ->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'slug' => $p->slug,
-                'sku' => $p->sku,
-                'price' => (float) $p->price,
-                'image' => $p->main_image?->path ? asset('storage/' . $p->main_image->path) : null,
-                'url' => route('product.show', $p->slug),
-            ]);
+            ->map(function (Product $p): array {
+                $imgPath = (string) ($p->main_image?->path ?? '');
+                $imgUrl = null;
+                if ($imgPath !== '') {
+                    if (str_starts_with($imgPath, 'http')) {
+                        $imgUrl = $imgPath;
+                    } elseif (file_exists(public_path(ltrim($imgPath, '/')))) {
+                        $imgUrl = asset(ltrim($imgPath, '/'));
+                    } else {
+                        $imgUrl = asset('storage/' . ltrim($imgPath, '/'));
+                    }
+                }
 
-        return response()->json(['items' => $items]);
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'slug' => $p->slug,
+                    'sku' => $p->sku,
+                    'price' => (float) $p->price,
+                    'price_formatted' => number_format((float) $p->price, 0, '.', ' ') . ' ?',
+                    'image' => $imgUrl,
+                    'url' => route('product.show', $p->slug),
+                ];
+            });
+
+        return response()->json([
+            'items' => $items,
+            'categories' => $categories,
+        ]);
     }
 
     public function calculateDelivery(Request $request, DeliveryProviderInterface $deliveryProvider): JsonResponse

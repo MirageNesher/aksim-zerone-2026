@@ -170,11 +170,23 @@
         </div>
 
         @php
-            $hasActiveFilters = request()->filled('price_from') || request()->filled('price_to') || !empty($selectedColors) || !empty($selectedMaterials) || request('in_stock') || request('discount') || request()->filled('room');
+            $hasActiveFilters = request()->filled('q') || request()->filled('price_from') || request()->filled('price_to') || !empty($selectedColors) || !empty($selectedMaterials) || request('in_stock') || request('discount') || request()->filled('room');
         @endphp
         @if($hasActiveFilters)
             <div class="flex items-center flex-wrap gap-2 pt-4">
                 <span class="text-xs text-stone-500 mr-1">Выбрано:</span>
+
+                @if(request()->filled('q'))
+                    <a href="{{ request()->fullUrlWithoutQuery(['q', 'page']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100">
+                        ?????: ?{{ request('q') }}? <span>?</span>
+                    </a>
+                @endif
+
+                @if(request()->filled('q'))
+                    <a href="{{ request()->fullUrlWithoutQuery(['q', 'page']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100">
+                        Поиск: «{{ request('q') }}» <span>×</span>
+                    </a>
+                @endif
 
                 @if(request()->filled('price_from'))
                     <a href="{{ request()->fullUrlWithoutQuery(['price_from', 'page']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100">

@@ -98,14 +98,89 @@
                 <a href="{{ $rAbout }}" class="hover:text-brand-500 transition">О компании</a>
             </nav>
 
-            <form action="{{ $rCatalog }}" method="GET" class="flex-1 max-w-md">
+            <form action="{{ $rCatalog }}" method="GET"
+                  x-data="{
+                      q: @js((string) request('q', '')),
+                      open: false,
+                      loading: false,
+                      items: [],
+                      categories: [],
+                      async fetchSuggest() {
+                          const query = this.q.trim();
+                          if (query.length < 2) {
+                              this.items = [];
+                              this.categories = [];
+                              this.open = false;
+                              return;
+                          }
+                          this.loading = true;
+                          try {
+                              const res = await fetch(`{{ \Illuminate\Support\Facades\Route::has('search.suggest') ? route('search.suggest') : '/search/suggest' }}?q=${encodeURIComponent(query)}`);
+                              const data = await res.json();
+                              this.items = data.items || [];
+                              this.categories = data.categories || [];
+                              this.open = true;
+                          } catch (e) {
+                              this.open = false;
+                          } finally {
+                              this.loading = false;
+                          }
+                      }
+                  }"
+                  @click.outside="open = false"
+                  @keydown.escape.window="open = false"
+                  class="flex-1 max-w-md relative">
                 <div class="relative">
-                    <input type="text" name="q" value="{{ request('q') }}"
+                    <input type="text" name="q" x-model="q"
+                           @input.debounce.300ms="fetchSuggest()"
+                           @focus="if (q.trim().length >= 2 && (items.length || categories.length)) open = true"
+                           autocomplete="off"
                            placeholder="Поиск диванов, столов, кресел..."
                            class="w-full h-11 pl-4 pr-10 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 placeholder-stone-500 outline-none focus:border-brand-500 focus:bg-white transition">
                     <button type="submit" aria-label="Найти" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-lg text-stone-500 hover:text-brand-500 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </button>
+                </div>
+
+                <div x-cloak x-show="open" x-transition.opacity
+                     class="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden z-50">
+                    <template x-if="categories.length > 0">
+                        <div class="p-2.5 border-b border-stone-100 bg-stone-50/70">
+                            <div class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Категории</div>
+                            <div class="flex flex-wrap gap-1.5 px-1">
+                                <template x-for="cat in categories" :key="cat.id">
+                                    <a :href="cat.url" class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 hover:border-brand-500 text-xs font-medium text-stone-800 hover:text-brand-600 transition" x-text="cat.name"></a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="items.length > 0">
+                        <div class="divide-y divide-stone-100 max-h-80 overflow-y-auto">
+                            <template x-for="item in items" :key="item.id">
+                                <a :href="item.url" class="flex items-center gap-3 p-3 hover:bg-stone-50 transition">
+                                    <img :src="item.image || 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200&q=80'" :alt="item.name" class="w-12 h-12 rounded-lg object-cover bg-stone-100 shrink-0">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-sm font-medium text-stone-900 truncate" x-text="item.name"></div>
+                                        <div class="text-xs text-stone-400" x-text="'Арт: ' + (item.sku || '')"></div>
+                                    </div>
+                                    <div class="text-sm font-bold text-stone-900 shrink-0" x-text="item.price_formatted"></div>
+                                </a>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template x-if="!loading && items.length === 0 && categories.length === 0">
+                        <div class="p-4 text-center text-sm text-stone-500">
+                            По запросу «<span class="font-medium text-stone-800" x-text="q"></span>» ничего не найдено
+                        </div>
+                    </template>
+
+                    <div class="p-2.5 bg-stone-50 border-t border-stone-100">
+                        <button type="submit" class="w-full py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold transition">
+                            Показать все результаты в каталоге
+                        </button>
+                    </div>
                 </div>
             </form>
 
